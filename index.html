@@ -1,22 +1,437 @@
-￼
-مختبر الشرق الأوسط للتحليلات المختبرية
-إضافة مادة للمخزن
-اختر القسم
-مواد الكيمياءمواد E411كتات المناعةالسيرو + Sysmex + D10السمنل و الفيرينت
-إضافة
-إحصائيات السحب
-إحصائية يومية إحصائية شهرية
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مختبر الشرق</title>
 
-المخزن
-القسم
-المادة
-الدفعة
-الاكسباير
-الأيام المتبقية
-الكمية
-المتبقي
-آخر سحب
-سحب
+<style>
+
+body{
+    margin:0;
+    font-family:Arial;
+    background:#02152e;
+    color:white;
+}
+
+header{
+    padding:20px;
+    text-align:center;
+    font-size:38px;
+    font-weight:bold;
+}
+
+.container{
+    padding:15px;
+}
+
+.cards{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:15px;
+}
+
+.card{
+    background:#0d2f66;
+    border-radius:20px;
+    padding:20px;
+    text-align:center;
+    box-shadow:0 0 10px rgba(0,0,0,0.4);
+}
+
+.card h2{
+    margin:10px 0;
+    font-size:40px;
+}
+
+.form{
+    background:#0b2450;
+    margin-top:20px;
+    border-radius:20px;
+    padding:20px;
+}
+
+input,select{
+    width:100%;
+    padding:15px;
+    margin-top:10px;
+    border:none;
+    border-radius:15px;
+    font-size:18px;
+    box-sizing:border-box;
+}
+
+button{
+    width:100%;
+    padding:18px;
+    border:none;
+    border-radius:15px;
+    margin-top:15px;
+    font-size:22px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.add-btn{
+    background:#1eb8ff;
+    color:white;
+}
+
+.withdraw-btn{
+    background:#ff9800;
+    color:white;
+}
+
+.delete-btn{
+    background:red;
+    color:white;
+}
+
+.section{
+    margin-top:25px;
+}
+
+.section-title{
+    font-size:28px;
+    margin-bottom:15px;
+    background:#102d63;
+    padding:15px;
+    border-radius:15px;
+}
+
+.item{
+    background:#0d2f66;
+    padding:15px;
+    border-radius:18px;
+    margin-bottom:15px;
+    position:relative;
+}
+
+.expired{
+    border-right:8px solid red;
+}
+
+.valid{
+    border-right:8px solid lime;
+}
+
+.footer{
+    margin-top:50px;
+    text-align:center;
+    padding:20px;
+    background:#041631;
+    font-size:20px;
+}
+
+.stats{
+    margin-top:20px;
+    background:#0b2450;
+    border-radius:20px;
+    padding:20px;
+}
+
+.small{
+    color:#bbb;
+    font-size:14px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+مختبر الشرق
+</header>
+
+<div class="container">
+
+<div class="cards">
+
+<div class="card">
+📦
+<h2 id="totalItems">0</h2>
+<div>إجمالي المواد</div>
+</div>
+
+<div class="card">
+⚠️
+<h2 id="expiredItems">0</h2>
+<div>منتهية الصلاحية</div>
+</div>
+
+</div>
+
+<div class="form">
+
+<select id="category">
+<option>مواد الكيمياء</option>
+<option>مواد E411</option>
+<option>كتات المناعة</option>
+<option>السيرو + Sysmex + D10</option>
+<option>اليورن</option>
+<option>السمنل و الفيرينت</option>
+</select>
+
+<input type="text" id="name" placeholder="اسم المادة">
+
+<input type="number" id="qty" placeholder="الكمية">
+
+<input type="date" id="exp">
+
+<button class="add-btn" onclick="addItem()">إضافة مادة</button>
+
+</div>
+
+<div class="form">
+
+<input type="text" id="withdrawName" placeholder="اسم المادة للسحب">
+
+<input type="number" id="withdrawQty" placeholder="عدد السحب">
+
+<button class="withdraw-btn" onclick="withdrawItem()">سحب مادة</button>
+
+</div>
+
+<div class="stats">
+<h2>📊 الإحصائيات</h2>
+
+<p>عدد عمليات السحب اليوم:
+<span id="dailyCount">0</span>
+</p>
+
+<p>عدد عمليات السحب الشهرية:
+<span id="monthlyCount">0</span>
+</p>
+
+<div id="withdrawList"></div>
+
+</div>
+
+<div id="sections"></div>
+
+</div>
+
+<div class="footer">
+Design by Moamen
+</div>
+
+<script>
+
+const adminPassword = "M1998";
+const employeePassword = "1234";
+
+let items = JSON.parse(localStorage.getItem("items")) || [];
+let withdrawals = JSON.parse(localStorage.getItem("withdrawals")) || [];
+
+const categories = [
+"مواد الكيمياء",
+"مواد E411",
+"كتات المناعة",
+"السيرو + Sysmex + D10",
+"اليورن",
+"السمنل و الفيرينت"
+];
+
+const defaultMaterials = {
+
+"مواد الكيمياء":[
+"Glugose","Urea","Creatinine","Alb serum","Alb urine","ALP","AST","ALT",
+"Bil T","Bil D","Ca","CPK","CRP","Chol","HBA1C","HDL","LDL","D dimer",
+"RF","Iron","LDH","Lipc","Mg","Phosphorus","TP","TP urine","TRI",
+"UIBC","Uric acid"
+],
+
+"مواد E411":[
+"Vit D","DHEA","Vit B12","Cpeptide","Ferritin","Testo","T3","T4","TSH",
+"FT4","A TPO","Insuline","Pro BNP","Troponin","CA19-9","CA15-3","CEA",
+"PSA","B HCG","Prolactin","E2","FSH","HIV","LH","AMH","HBSAG","PTH",
+"Cortisol","CA125","ACTH","HCV cassette","HIV cassette","HAV cassette",
+"Torch screen","CMV cassette","HBV cassette","Combo HCV HIV HBV","Toxo"
+],
+
+"كتات المناعة":[
+"TTG IGA","TTG IGG","AGA IGG","AGA IGA","Cardio","Phospho","ANA Profile",
+"STDX","IGRA","Brucella","DSDNA","ANA Elisa","Cal Protection"
+],
+
+"السيرو + Sysmex + D10":[
+"D10","Cell pack","Cell clean","WDF Lyser","WDF Flurecell",
+"Typhoid","H pylori ab","Pregnancy test","Syphilis","Urea breath test"
+],
+
+"اليورن":[
+"FOB","Hpylori ag","Rota virus"
+],
+
+"السمنل و الفيرينت":[
+"Seminal kit","PT INR","PTT","Cuvatte PT","Variant","Anti human",
+"Bovin","B group"
+]
+
+};
+
+function addDefaults(){
+
+categories.forEach(cat=>{
+
+defaultMaterials[cat].forEach(mat=>{
+
+if(!items.find(i=>i.name===mat)){
+
+items.push({
+category:cat,
+name:mat,
+qty:0,
+exp:"",
+});
+
+}
+
+});
+
+});
+
+saveData();
+
+}
+
+function saveData(){
+localStorage.setItem("items",JSON.stringify(items));
+localStorage.setItem("withdrawals",JSON.stringify(withdrawals));
+render();
+}
+
+function addItem(){
+
+const category=document.getElementById("category").value;
+const name=document.getElementById("name").value;
+const qty=document.getElementById("qty").value;
+const exp=document.getElementById("exp").value;
+
+if(name==="") return;
+
+items.push({
+category,
+name,
+qty,
+exp
+});
+
+saveData();
+
+}
+
+function withdrawItem(){
+
+const name=document.getElementById("withdrawName").value;
+const qty=parseInt(document.getElementById("withdrawQty").value);
+
+const item=items.find(i=>i.name===name);
+
+if(item){
+
+item.qty-=qty;
+
+withdrawals.push({
+name,
+qty,
+date:new Date().toLocaleDateString()
+});
+
+saveData();
+
+}
+
+}
+
+function deleteItem(index){
+
+const pass=prompt("ادخل باسورد الادمن");
+
+if(pass!==adminPassword){
+alert("ليس لديك صلاحية");
+return;
+}
+
+items.splice(index,1);
+
+saveData();
+
+}
+
+function render(){
+
+document.getElementById("sections").innerHTML="";
+
+let total=items.length;
+let expired=0;
+
+categories.forEach(cat=>{
+
+const section=document.createElement("div");
+
+section.className="section";
+
+section.innerHTML=`
+<div class="section-title">${cat}</div>
+`;
+
+items.filter(i=>i.category===cat).forEach((item,index)=>{
+
+let cls="valid";
+
+if(item.exp){
+
+const today=new Date();
+const expDate=new Date(item.exp);
+
+if(expDate<today){
+cls="expired";
+expired++;
+}
+
+}
+
+section.innerHTML+=`
+<div class="item ${cls}">
+<h2>${item.name}</h2>
+
+<p>الكمية: ${item.qty}</p>
+
+<p>الصلاحية: ${item.exp || "-"}</p>
+
+<button class="delete-btn"
+onclick="deleteItem(${index})">
 حذف
+</button>
 
-Design By Moamen
+</div>
+`;
+
+});
+
+document.getElementById("sections").appendChild(section);
+
+});
+
+document.getElementById("totalItems").innerText=total;
+document.getElementById("expiredItems").innerText=expired;
+
+document.getElementById("dailyCount").innerText=withdrawals.length;
+document.getElementById("monthlyCount").innerText=withdrawals.length;
+
+document.getElementById("withdrawList").innerHTML=
+withdrawals.map(w=>
+`<p>📌 ${w.name} - ${w.qty}</p>`
+).join("");
+
+}
+
+addDefaults();
+render();
+
+</script>
+
+</body>
+</html>
