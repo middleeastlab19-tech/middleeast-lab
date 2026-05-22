@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مختبر الشرق</title>
+
+<style>
+body{
+font-family:Arial;
+background:#06142b;
+color:white;
+margin:0;
+padding:20px;
+}
+
+.login,.app{
+max-width:400px;
+margin:auto;
+}
+
+.card{
+background:#0d2347;
+padding:15px;
+border-radius:15px;
+margin-top:15px;
+}
+
+input,button{
+width:100%;
+padding:12px;
+margin-top:10px;
+border:none;
+border-radius:10px;
+}
+
+button{
+background:#00bfff;
+color:white;
+font-size:18px;
+}
+
+.item{
+padding:10px;
+margin-top:10px;
+border-radius:10px;
+background:#102c57;
+}
+
+.expired{
+border-right:5px solid red;
+}
+
+.valid{
+border-right:5px solid lime;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login" id="loginPage">
+<h1>مختبر الشرق</h1>
+
+<div class="card">
+<input type="password" id="pass" placeholder="ادخل كلمة السر">
+<button onclick="login()">دخول</button>
+</div>
+</div>
+
+<div class="app" id="appPage" style="display:none">
+
+<h2>المخزن</h2>
+
+<div class="card">
+<input id="name" placeholder="اسم المادة">
+<input id="qty" placeholder="الكمية">
+<input id="exp" type="date">
+<button onclick="addItem()">إضافة مادة</button>
+</div>
+
+<div id="items"></div>
+
+</div>
+
+<script>
+
+let admin=false;
+
+function login(){
+
+let p=document.getElementById("pass").value;
+
+if(p==="1234"){
+admin=false;
+showApp();
+}
+
+else if(p==="M1998"){
+admin=true;
+showApp();
+}
+
+else{
+alert("كلمة السر خطأ");
+}
+
+}
+
+function showApp(){
+document.getElementById("loginPage").style.display="none";
+document.getElementById("appPage").style.display="block";
+
+loadItems();
+}
+
+function addItem(){
+
+let name=document.getElementById("name").value;
+let qty=document.getElementById("qty").value;
+let exp=document.getElementById("exp").value;
+
+let items=JSON.parse(localStorage.getItem("labItems")||"[]");
+
+items.push({name,qty,exp});
+
+localStorage.setItem("labItems",JSON.stringify(items));
+
+loadItems();
+}
+
+function loadItems(){
+
+let items=JSON.parse(localStorage.getItem("labItems")||"[]");
+
+let html="";
+
+items.forEach((i,index)=>{
+
+let today=new Date().toISOString().split("T")[0];
+
+let cls=i.exp<today?"expired":"valid";
+
+html+=`
+<div class="item ${cls}">
+<b>${i.name}</b><br>
+الكمية: ${i.qty}<br>
+الصلاحية: ${i.exp}<br>
+${admin?`<button onclick="del(${index})">حذف</button>`:""}
+</div>
+`;
+
+});
+
+document.getElementById("items").innerHTML=html;
+
+}
+
+function del(i){
+
+let items=JSON.parse(localStorage.getItem("labItems")||"[]");
+
+items.splice(i,1);
+
+localStorage.setItem("labItems",JSON.stringify(items));
+
+loadItems();
+
+}
+
+</script>
+
+</body>
+</html>
