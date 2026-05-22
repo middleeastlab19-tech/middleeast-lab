@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html dir="rtl">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,166 +7,217 @@
 
 <style>
 body{
-font-family:Arial;
-background:#06142b;
-color:white;
-margin:0;
-padding:20px;
+    margin:0;
+    font-family:Arial;
+    background:#03152d;
+    color:white;
 }
 
-.login,.app{
-max-width:400px;
-margin:auto;
+header{
+    padding:20px;
+    font-size:32px;
+    font-weight:bold;
+}
+
+.container{
+    padding:15px;
 }
 
 .card{
-background:#0d2347;
-padding:15px;
-border-radius:15px;
-margin-top:15px;
+    background:#0d2a57;
+    border-radius:20px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 0 15px rgba(0,0,0,0.3);
 }
 
-input,button{
-width:100%;
-padding:12px;
-margin-top:10px;
-border:none;
-border-radius:10px;
+input{
+    width:100%;
+    padding:15px;
+    margin-bottom:15px;
+    border:none;
+    border-radius:15px;
+    font-size:18px;
+    box-sizing:border-box;
 }
 
 button{
-background:#00bfff;
-color:white;
-font-size:18px;
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:15px;
+    background:#19b5ff;
+    color:white;
+    font-size:20px;
+    cursor:pointer;
 }
 
 .item{
-padding:10px;
-margin-top:10px;
-border-radius:10px;
-background:#102c57;
+    background:#12356d;
+    padding:20px;
+    border-radius:20px;
+    margin-top:15px;
+    border-right:8px solid red;
 }
 
-.expired{
-border-right:5px solid red;
+.green{
+    border-right:8px solid #00ff88;
 }
 
-.valid{
-border-right:5px solid lime;
+.bottom{
+    position:fixed;
+    bottom:0;
+    width:100%;
+    background:#041b3d;
+    display:flex;
+    justify-content:space-around;
+    padding:15px 0;
+    font-size:20px;
+}
+
+.stat{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:15px;
+}
+
+.statBox{
+    background:#0d2a57;
+    padding:20px;
+    border-radius:20px;
+    width:48%;
+    text-align:center;
+    font-size:22px;
 }
 </style>
 </head>
 
 <body>
 
-<div class="login" id="loginPage">
-<h1>مختبر الشرق</h1>
+<header>
+مختبر الشرق
+</header>
 
-<div class="card">
-<input type="password" id="pass" placeholder="ادخل كلمة السر">
-<button onclick="login()">دخول</button>
+<div class="container">
+
+<div class="stat">
+<div class="statBox">
+📦<br>
+<span id="total">0</span><br>
+إجمالي المواد
+</div>
+
+<div class="statBox">
+⚠️<br>
+<span id="expired">0</span><br>
+منتهية الصلاحية
 </div>
 </div>
 
-<div class="app" id="appPage" style="display:none">
-
-<h2>المخزن</h2>
-
 <div class="card">
-<input id="name" placeholder="اسم المادة">
-<input id="qty" placeholder="الكمية">
-<input id="exp" type="date">
-<button onclick="addItem()">إضافة مادة</button>
+
+<input type="text" id="name" placeholder="اسم المادة">
+
+<input type="number" id="qty" placeholder="الكمية">
+
+<input type="date" id="date">
+
+<button onclick="addItem()">
+إضافة مادة
+</button>
+
 </div>
 
 <div id="items"></div>
 
 </div>
 
+<div class="bottom">
+الرئيسية
+المخزون
+السحب
+الإحصائيات
+</div>
+
 <script>
 
-let admin=false;
+let items = JSON.parse(localStorage.getItem("labItems")) || [];
 
-function login(){
-
-let p=document.getElementById("pass").value;
-
-if(p==="1234"){
-admin=false;
-showApp();
-}
-
-else if(p==="M1998"){
-admin=true;
-showApp();
-}
-
-else{
-alert("كلمة السر خطأ");
-}
-
-}
-
-function showApp(){
-document.getElementById("loginPage").style.display="none";
-document.getElementById("appPage").style.display="block";
-
-loadItems();
+function save(){
+localStorage.setItem("labItems", JSON.stringify(items));
+render();
 }
 
 function addItem(){
 
-let name=document.getElementById("name").value;
-let qty=document.getElementById("qty").value;
-let exp=document.getElementById("exp").value;
+let name = document.getElementById("name").value;
+let qty = document.getElementById("qty").value;
+let date = document.getElementById("date").value;
 
-let items=JSON.parse(localStorage.getItem("labItems")||"[]");
+if(name=="") return;
 
-items.push({name,qty,exp});
+items.push({
+name,
+qty,
+date
+});
 
-localStorage.setItem("labItems",JSON.stringify(items));
+save();
 
-loadItems();
+document.getElementById("name").value="";
+document.getElementById("qty").value="";
+document.getElementById("date").value="";
 }
 
-function loadItems(){
+function render(){
 
-let items=JSON.parse(localStorage.getItem("labItems")||"[]");
+let container = document.getElementById("items");
 
-let html="";
+container.innerHTML="";
 
-items.forEach((i,index)=>{
+let expired = 0;
 
-let today=new Date().toISOString().split("T")[0];
+items.forEach((item,index)=>{
 
-let cls=i.exp<today?"expired":"valid";
+let today = new Date().toISOString().split("T")[0];
 
-html+=`
-<div class="item ${cls}">
-<b>${i.name}</b><br>
-الكمية: ${i.qty}<br>
-الصلاحية: ${i.exp}<br>
-${admin?`<button onclick="del(${index})">حذف</button>`:""}
+let isExpired = item.date < today;
+
+if(isExpired) expired++;
+
+container.innerHTML += `
+
+<div class="item ${isExpired ? '' : 'green'}">
+
+<h2>${item.name}</h2>
+
+<p>الكمية: ${item.qty}</p>
+
+<p>الصلاحية: ${item.date}</p>
+
+<button onclick="removeItem(${index})">
+حذف
+</button>
+
 </div>
+
 `;
 
 });
 
-document.getElementById("items").innerHTML=html;
-
+document.getElementById("total").innerText = items.length;
+document.getElementById("expired").innerText = expired;
 }
 
-function del(i){
+function removeItem(index){
 
-let items=JSON.parse(localStorage.getItem("labItems")||"[]");
+items.splice(index,1);
 
-items.splice(i,1);
-
-localStorage.setItem("labItems",JSON.stringify(items));
-
-loadItems();
-
+save();
 }
+
+render();
 
 </script>
 
